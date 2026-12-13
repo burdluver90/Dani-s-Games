@@ -60,7 +60,7 @@ svg { display:block; }
 .chip { background:#fff; border-radius:16px; padding:10px 16px; box-shadow:0 3px 0 var(--lav); border:4px solid transparent; font-weight:700; text-align:left; min-height:48px; }
 .chip small { display:block; font-weight:500; font-size:15px; }
 .opts { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; }
-.dishes { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+.dishes { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
 .di { background:var(--card); border-radius:18px; padding:8px 6px; box-shadow:0 4px 0 var(--lav); border:4px solid transparent; font-size:16px; line-height:1.15; font-weight:700; text-align:center; }
 .di svg { width:100%; max-height:90px; } .di.lock { opacity:.75; } .di.lock svg { filter:brightness(0); opacity:.14; }
 .di small { font-weight:500; display:block; font-size:14px; }
@@ -80,15 +80,12 @@ table.rep { border-collapse:collapse; width:100%; background:#fff; border-radius
 /* cooking */
 .cook { display:grid; grid-template-columns:1fr 1.3fr; height:100vh; height:100dvh; overflow:hidden; }
 .scene { position:relative; overflow:hidden; }
-.scene .counter { height:38%; }
-.scene .guest { position:absolute; bottom:36%; left:50%; transform:translateX(-50%); height:44%; }
+.scene .counter { height:43%; } .scene .counter::after { opacity:.35; }
+.scene .guest { position:absolute; bottom:41%; left:50%; transform:translateX(-50%); height:44%; }
 .scene .work { position:absolute; bottom:2%; left:50%; transform:translateX(-50%); width:min(88%,64vh); }
 .scene .work > svg { width:100%; overflow:visible; }
 .bubble { position:absolute; top:16px; left:50%; transform:translateX(-50%); background:#fff; border-radius:20px; padding:10px 18px; font-size:19px; text-align:center; width:max-content; max-width:calc(100% - 24px); box-shadow:0 4px 0 #4a239133; z-index:2; line-height:1.2; }
 .panel { display:flex; flex-direction:column; padding:12px 18px 14px; gap:8px; background:#fffaff; overflow-y:auto; min-height:0; }
-.recipe { display:flex; gap:6px; justify-content:center; }
-.slot { width:50px; height:44px; border-radius:12px; background:#f1e7ff; display:grid; place-items:center; border:3px solid transparent; }
-.slot svg { width:38px; height:32px; filter:brightness(0); opacity:.3; } .slot.got svg { filter:none; opacity:1; } .slot.got { background:#e3f7e8; } .slot.now { border-color:var(--pink); }
 .status { display:flex; align-items:center; justify-content:center; gap:8px; font-size:16px; } .status.up { animation:bump .5s 2; }
 .q { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:0; text-align:center; }
 .hist { font-size:19px; color:var(--good); font-weight:700; }
@@ -132,7 +129,9 @@ table.rep { border-collapse:collapse; width:100%; background:#fff; border-radius
 .endchef { width:150px; } .endchef svg { width:100%; }
 
 /* end of a dish */
-.stirbtn { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); z-index:3; white-space:nowrap; }
+.stirbtn { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); z-index:3; white-space:nowrap; min-width:200px; }
+.stirbtn:active { transform:translateX(-50%) translateY(3px); }
+.keytip b { background:#f1e7ff; border-radius:8px; padding:2px 10px; box-shadow:0 2px 0 #c9b3ff; } @media (hover:none) { .keytip { display:none; } }
 .done { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; flex:1; }
 .done h1 { font-size:clamp(28px,4vw,44px); color:var(--deep); line-height:1.1; } .done .stars { display:flex; } .done .stars svg { width:68px; height:68px; animation:pop .5s backwards; } .done .stars svg:nth-child(2) { animation-delay:.2s; } .done .stars svg:nth-child(3) { animation-delay:.4s; }
 .done p { font-size:20px; line-height:1.3; max-width:480px; } .done .btns { display:flex; flex-direction:column; gap:12px; align-items:center; }
@@ -152,15 +151,15 @@ table.rep { border-collapse:collapse; width:100%; background:#fff; border-radius
   .st svg:not(.pep) { height:66px; }
 }
 @media (max-aspect-ratio:1/1) {
-  .cook { grid-template-columns:1fr; grid-template-rows:27% 1fr; } .panel { padding:8px 10px 10px; }
-  .scene .guest { left:19%; bottom:26%; height:66%; } .scene .counter { height:32%; } .scene .work { left:66%; width:min(52%,34vh); bottom:3%; }
-  .bubble { left:4%; right:60px; transform:none; width:auto; max-width:none; top:6px; padding:4px 10px; font-size:16px; } .slot { width:42px; height:36px; } .slot svg { width:32px; height:26px; }
+  .cook { grid-template-columns:1fr; grid-template-rows:33% 1fr; } .panel { padding:8px 10px 10px; }
+  .scene .guest { left:14%; bottom:40%; height:44%; } .scene .counter { height:46%; } .scene .work { left:62%; width:min(74%,38vh); bottom:2%; } .end .scene .guest { left:19%; bottom:34%; height:56%; } .end .scene .work { left:66%; width:min(52%,34vh); bottom:3%; }
+  .bubble { left:4%; right:60px; transform:none; width:auto; max-width:none; top:6px; padding:4px 10px; font-size:16px; }
   .cook.end { grid-template-rows:40% 1fr; } .answers { grid-template-columns:1fr 1fr; } .stirbtn { left:66%; }
   .stuff { max-width:170px; } .ten { width:92px; } .ten.sm { width:50px; } .one { width:20px; } .sack { width:38px; } .bowl svg { width:62px; } .bowls { gap:3px; } .place td { height:36px; width:50px; font-size:24px; } .tin { max-height:24vh; }
 }
-@media (max-height:640px) and (min-aspect-ratio:1/1) { .eq { font-size:32px; } .jar .ans { padding:14px 4px; } .panel { gap:5px; padding:6px 12px; } .tin { max-height:26vh; } .slot { height:34px; } .slot svg { height:24px; } .disp { height:44px; line-height:36px; font-size:26px; } .key { min-height:40px; } }
+@media (max-height:640px) and (min-aspect-ratio:1/1) { .eq { font-size:32px; } .jar .ans { padding:14px 4px; } .panel { gap:5px; padding:6px 12px; } .tin { max-height:26vh; } .disp { height:44px; line-height:36px; font-size:26px; } .key { min-height:40px; } }
 .place td { text-align:center; } .play .tip { text-align:center; } .play .top div { flex:1; } .play .top .sp { display:none; }
-@media (max-width:480px) { .recipe { gap:3px; flex:1; min-width:0; } .recipe .slot { width:auto; flex:1 1 0; min-width:0; padding:0 2px; } .recipe .slot svg { width:100%; } .panel .top { gap:6px; } .panel .round { width:44px; height:44px; } .eq.wordy { font-size:18px; } }
+@media (max-width:480px) { .panel .top { gap:6px; } .panel .round { width:44px; height:44px; } .eq.wordy { font-size:18px; } }
 
 /* lessons */
 .how { background:#fff3c4; border-radius:14px; padding:8px 14px; font-weight:700; font-size:17px; box-shadow:0 3px 0 #f0c64a; white-space:nowrap; min-height:44px; } .learn { text-align:center; margin:14px 0 0; } .panel .learn { margin:0; }
@@ -170,3 +169,13 @@ table.rep { border-collapse:collapse; width:100%; background:#fff; border-radius
 .tmath { font-size:clamp(28px,5vw,44px); font-weight:700; line-height:1.25; } .tmath.sm { font-size:clamp(19px,3.4vw,30px); } .tmath i { font-style:normal; color:var(--deep); } .tvis { min-height:120px; display:grid; place-items:center; } .tvis .tin { max-height:34vh; }
 .ttext { font-size:clamp(19px,2.6vw,23px); line-height:1.35; background:#f6f0ff; border-radius:18px; padding:12px 16px; min-height:5.9em; display:grid; place-items:center; } .tnav { display:flex; justify-content:space-between; align-items:center; gap:10px; }
 @media (max-width:480px) { .teach > div { padding:10px 12px 14px; } .tnav .big { font-size:20px; padding:12px 18px; } .tnav .soft { padding:10px 12px; font-size:16px; } .how { padding:6px 10px; font-size:16px; } .teach .tvis .tin { max-height:28vh; } }
+
+/* ingredients waiting on the table */
+.ing.todo { filter:grayscale(1) brightness(1.1); opacity:.38; } .ing.color, .ing.wiggle { transform-box:fill-box; transform-origin:50% 100%; } .ing.color { animation:colorin .8s; } .ing.wiggle { animation:wig 1s infinite; }
+.layer { transform-box:fill-box; transform-origin:50% 100%; } .skip { background:#f1e7ff; box-shadow:0 3px 0 #c9b3ff; } .status .heat { vertical-align:middle; }
+@keyframes colorin { 0% { filter:grayscale(1); opacity:.4; transform:scale(1); } 50% { filter:none; opacity:1; transform:scale(1.35); } } @keyframes wig { 25% { transform:rotate(-5deg); } 75% { transform:rotate(5deg); } }
+/* phones and upright tablets: bigger table so every plate sits on it, smaller stir button */
+@media (max-aspect-ratio:1/1) {
+  .cook:not(.end) .scene .counter { height:67%; } .cook:not(.end) .scene .guest { bottom:64%; height:34%; } .cook:not(.end) .bubble { left:28%; right:8px; }
+  .stirbtn { min-width:140px; font-size:19px; padding:7px 12px; bottom:3%; } .cook.end .scene .work { bottom:9%; }
+}

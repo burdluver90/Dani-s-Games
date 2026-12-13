@@ -4,6 +4,7 @@
   const M = MathKitchen, A = Art, app = document.getElementById('app');
   const { HEAT, STATIONS, TABLES, pick, shuffle } = M;
   const SKEYS = Object.keys(STATIONS), DISHES = Object.keys(A.DISHES), GUESTS = Object.keys(A.GUESTS);
+  const ASK = ['cook', 'secret', 'fix', 'gold'];  // the parts of a dish that ask questions
   const NEED = 6;                                 // ingredients in every dish
   const WALLS = { pink: ['Pink stripes', 0], mint: ['Mint tiles', 15], lemon: ['Lemon dots', 15], sky: ['Cloudy sky', 25], rainbow: ['Rainbow', 40], night: ['Starry night', 40] };
 
@@ -25,13 +26,12 @@
 
   // ---------- saving ----------
   const KEY = 'mathKitchen';
-  const fresh = () => ({ coins: 0, served: 0, made: {}, lv: {}, stars: {}, stats: {}, miss: {}, treats: {}, off: {}, own: [],
+  const fresh = () => ({ coins: 0, served: 0, made: {}, lv: {}, stars: {}, stats: {}, miss: {}, treats: {}, secrets: {}, off: {}, own: [],
     opt: { climb: true, help: true, type: false, cmp: 'tap', tables: [], read: false, snd: true }, me: { skin: 1, hair: 1, style: 0, hat: 'chef', apron: 'pink' }, wall: 'pink', dish: 'pizza' });
   let S = fresh();
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) S = { ...S, ...o, opt: { ...S.opt, ...o.opt }, me: { ...S.me, ...o.me } }; } catch (e) { /* start fresh */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
   const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const unlocked = i => i < 4 + Math.floor(S.served / 2);
 
   // ---------- sound ----------
   let ac;
@@ -94,7 +94,7 @@
         <div><h3>Helper</h3>${chips('help', [['true', 'Show me how', 'Pictures and small steps'], ['false', 'On my own', 'Help only if I miss']], o.help)}</div>
         ${sel === 'cmp' ? '' : `<div><h3>How to answer</h3>${chips('type', [['false', 'Tap it', 'Pick from 4 answers'], ['true', 'Type it', 'Number buttons']], o.type)}</div>`}
         ${hasCmp ? `<div><h3>Bigger or smaller</h3>${chips('cmp', [['tap', 'Tap the number'], ['sym', 'Use &lt; = &gt;'], ['mix', 'Both']], o.cmp)}</div>` : ''}</div>
-        <h3>What are we making?</h3><div class="dishes">${DISHES.map((d, i) => unlocked(i) ? `<button class="di ${S.dish === d ? 'on' : ''}" data-act="dish" data-v="${d}">${A.dish(d, 6)}${A.DISHES[d].name}${S.made[d] ? `<small>Made ${S.made[d]}</small>` : ''}</button>` : `<div class="di lock">${A.dish(d, 6)}Secret recipe<small>Serve ${(i - 3) * 2} dishes</small></div>`).join('')}</div>
+        <h3>What are we making?</h3><div class="dishes">${DISHES.map(d => `<button class="di ${S.dish === d ? 'on' : ''}" data-act="dish" data-v="${d}">${A.dish(d, 6)}${A.DISHES[d].name}${S.made[d] ? `<small>Made ${S.made[d]}</small>` : ''}</button>`).join('')}</div>
         <div class="go"><button class="big" data-act="start">Start cooking!</button></div></div>`;
     },
 
@@ -124,31 +124,52 @@
 
     cook() {
       const c = C;
-      return `<div class="cook ${['stir', 'done', 'treat'].includes(c.phase) ? 'end' : ''}"><section class="scene wall ${S.wall}"><div class="bubble" role="status">${c.say}</div>${A.guest(c.guest, c.mood)}<div class="counter"></div><div class="work">${workArt()}</div>${c.phase === 'stir' || c.phase === 'treat' ? `<button class="big stirbtn" data-act="stir">Stir!${c.stirs ? ` ${3 - c.stirs} more` : ''}</button>` : ''}</section><section class="panel">${panel()}</section></div>`;
+      return `<div class="cook ${['stir', 'done', 'treat'].includes(c.phase) ? 'end' : ''}"><section class="scene wall ${S.wall}"><div class="bubble" role="status">${c.say}</div>${A.guest(c.guest, c.mood)}<div class="counter"></div><div class="work">${workArt()}</div>${c.phase === 'stir' || c.phase === 'treat' ? `<button class="big stirbtn" data-act="stir">Stir!${c.stirs ? ` ${Math.max(0, 3 - c.stirs)} more` : ''}</button>` : ''}</section><section class="panel">${panel()}</section></div>`;
     }
   };
 
   // ---------- the mixing bowl ----------
-  const SPOTS = [[92, 66], [208, 64], [150, 42], [86, 98], [214, 98], [150, 92]];
-  function bowlArt() {
-    const c = C, n = c.put;
-    const items = c.gold ? (n ? `<g class="drop">${pa('M150 20L164 54 200 58 173 82 181 118 150 99 119 118 127 82 100 58 136 54Z', '#ffc928', 'stroke="#ffc928" stroke-width="8" stroke-linejoin="round"')}</g>` : '')
-      : SPOTS.slice(0, n).map(([x, y], i) => `<g class="${i === n - 1 && c.drop ? 'drop' : ''}">${crop(c.dish, i, `x="${x - 56}" y="${y - 38}" width="112" height="76"`)}</g>`).join('');
-    const mixd = c.stirs ? `<g class="swirl">${`<ellipse cx="150" cy="104" rx="112" ry="26" fill="${c.gold ? '#ffe98a' : '#ffd9a8'}"/>`}${ln('M70 104Q110 82 150 104T230 104', c.gold ? '#ff9fd0' : '#ff9f6b', 9)}${ln('M100 114Q150 126 200 112', c.gold ? '#a374ff' : '#ffe9a8', 7)}</g>` : '';
-    const spoon = c.phase === 'stir' || c.phase === 'treat' ? `<g transform="rotate(${[18, -8, 26, 0][c.stirs || 0]} 170 100)"><rect x="165" y="-34" width="11" height="130" rx="5" fill="#c98645"/><ellipse cx="170" cy="98" rx="18" ry="22" fill="#dc9c5b"/></g>` : '';
-    return A.svg(300, 220, `<ellipse cx="150" cy="212" rx="90" ry="8" fill="#00000018"/><ellipse cx="150" cy="104" rx="128" ry="34" fill="${c.gold ? '#e5a81c' : '#5fb9ea'}"/><ellipse cx="150" cy="106" rx="116" ry="27" fill="${c.gold ? '#b87f0c' : '#3f93c4'}"/>${c.stirs ? mixd : items}${spoon}${pa('M22 104A128 34 0 0 0 278 104Q272 190 196 210H104Q28 190 22 104Z', c.gold ? '#ffd23f' : '#8fd3ff')}${ln('M44 132Q54 168 84 188', '#ffffffaa', 8)}${c.gold ? pa('M150 148L156 162 171 164 160 174 163 189 150 181 137 189 140 174 129 164 144 162Z', '#fff6cf') : [90, 130, 170, 210].map((x, i) => ci(x, 168 + (i % 3 ? 8 : 0), 7, '#fff')).join('')}`);
+  const PILE = [[92, 98], [208, 96], [150, 90], [116, 108], [186, 108], [150, 104]];
+  const bowlBack = g => `<ellipse cx="150" cy="212" rx="90" ry="8" fill="#00000018"/><ellipse cx="150" cy="104" rx="128" ry="34" fill="${g ? '#e5a81c' : '#5fb9ea'}"/><ellipse cx="150" cy="106" rx="116" ry="27" fill="${g ? '#b87f0c' : '#3f93c4'}"/>`;
+  const bowlFront = g => pa('M22 104A128 34 0 0 0 278 104Q272 190 196 210H104Q28 190 22 104Z', g ? '#ffd23f' : '#8fd3ff') + ln('M44 132Q54 168 84 188', '#ffffffaa', 8) + (g ? pa('M150 148L156 162 171 164 160 174 163 189 150 181 137 189 140 174 129 164 144 162Z', '#fff6cf') : [90, 130, 170, 210].map((x, i) => ci(x, 168 + (i % 3 ? 8 : 0), 7, '#fff')).join(''));
+
+  // while she is answering: every ingredient waits on its own plate in grey, and colors in when she gets it
+  const PLATES = [[43, 80], [317, 80], [43, 162], [317, 162], [95, 240], [265, 240]];
+  const plateArt = (x, y, now) => `<ellipse cx="${x}" cy="${y + 4}" rx="41" ry="12" fill="#4a239122"/><ellipse cx="${x}" cy="${y}" rx="41" ry="12" fill="#fff" stroke="${now ? '#ff5fae' : '#d9c2ff'}" stroke-width="${now ? 4 : 2}"/><ellipse cx="${x}" cy="${y}" rx="29" ry="7" fill="#efe8ff"/>`;
+  function tableArt() {
+    const c = C, box = (x, y) => `x="${x - 37}" y="${y - 50}" width="74" height="54" preserveAspectRatio="xMidYMax meet"`;
+    const foods = PLATES.map(([x, y], i) => { const got = i < c.put; return plateArt(x, y, i === c.put) + `<g class="ing ${got ? '' : 'todo'} ${got && c.drop && i === c.put - 1 ? 'color' : ''}">${crop(c.dish, i, box(x, y))}</g>`; }).join('');
+    const on = c.phase === 'secret', secret = plateArt(180, 243, on) + `<g class="ing ${on ? (c.secret ? 'color' : 'wiggle') : 'todo'}">${c.secret ? A.secretIcon(c.secret, box(180, 243)) : A.mystery(box(180, 243))}</g>`;
+    return A.svg(360, 260, `<g transform="translate(87 18) scale(.62)">${bowlBack()}${bowlFront()}</g>${foods}${secret}`);
   }
-  const workArt = () => C.phase === 'done' ? (C.treat != null ? `<div style="width:62%;margin:auto">${treat(C.treat)}</div>` : A.dish(C.dish, 6, { gold: C.missed.length === 0 })) : bowlArt();
+
+  // while she is stirring: everything is inside the bowl
+  function bowlArt() {
+    const c = C;
+    const items = c.gold ? (c.put ? `<g class="drop">${pa('M150 40L164 74 200 78 173 102 181 138 150 119 119 138 127 102 100 78 136 74Z', '#ffc928', 'stroke="#ffc928" stroke-width="8" stroke-linejoin="round"')}</g>` : '')
+      : `<g class="drop">${PILE.map(([x, y], i) => crop(c.dish, i, `x="${x - 48}" y="${y - 30}" width="96" height="54"`)).join('')}${c.secret ? A.secretIcon(c.secret, 'x="112" y="50" width="76" height="62"') : ''}</g>`;
+    const mixd = `<g class="swirl"><ellipse cx="150" cy="106" rx="112" ry="25" fill="${c.gold ? '#ffe98a' : '#ffd9a8'}"/>${ln('M70 104Q110 84 150 104T230 104', c.gold || c.secret ? '#ff9fd0' : '#ff9f6b', 9)}${ln('M100 114Q150 124 200 112', c.gold || c.secret ? '#a374ff' : '#ffe9a8', 7)}</g>`;
+    const spoon = c.phase === 'stir' || c.phase === 'treat' ? `<g transform="rotate(${[18, -8, 26, 0][c.stirs || 0]} 170 100)"><rect x="165" y="-34" width="11" height="130" rx="5" fill="#c98645"/><ellipse cx="170" cy="98" rx="18" ry="22" fill="#dc9c5b"/></g>` : '';
+    return A.svg(300, 220, bowlBack(c.gold) + (c.stirs ? mixd : items) + spoon + bowlFront(c.gold));
+  }
+  const dishTop = id => Math.max(34, 14 + Math.min(...A.DISHES[id].parts.map((_, i) => { crop(id, i); return +boxes[id + i].split(' ')[1]; })));
+  function workArt() {
+    const c = C;
+    if (c.phase === 'cook' || c.phase === 'secret') return tableArt();
+    if (c.treat != null && c.phase === 'done') return `<div style="width:62%;margin:auto">${treat(c.treat)}</div>`;
+    if (c.phase === 'done' || c.phase === 'fix') return A.dish(c.dish, 6, { gold: c.missed.length === 0, secret: c.secret, top: dishTop(c.dish) });
+    return bowlArt();
+  }
 
   // ---------- one dish from start to finish ----------
   function start() {
     const mix = sel === 'mix', custom = sel === 'times' && S.opt.tables.length > 0;
     const on = SKEYS.filter(k => !S.off[k]);
-    C = { st: sel, custom, on: on.length ? on : SKEYS, up: 0, base: mix ? 0 : lvOf(sel), streak: 0, put: 0, first: 0, missed: [], used: new Set(), phase: 'cook', dish: S.dish, guest: pick(GUESTS.filter(g => !C || g !== C.guest)), mood: 'wait', coins: 0, top: 0, gold: false };
+    C = { st: sel, custom, on: on.length ? on : SKEYS, up: 0, base: mix ? 0 : lvOf(sel), streak: 0, put: 0, first: 0, missed: [], secret: null, used: new Set(), phase: 'cook', dish: S.dish, guest: pick(GUESTS.filter(g => !C || g !== C.guest)), mood: 'wait', coins: 0, top: 0, gold: false };
     C.say = `Hi, Chef! May I have ${aOr(A.DISHES[C.dish].name)}, please?`;
     nextQ(); go('cook'); if (S.opt.read) speak(curStep().say);
   }
-  const aOr = n => (/^[AEIO]/.test(n) ? 'an ' : 'a ') + n.toLowerCase().replace('dragon', 'Dragon');
+  const aOr = n => (/^(Spag|Veg|Mac)/.test(n) ? 'some ' : /^[AEIO]/.test(n) ? 'an ' : 'a ') + n.toLowerCase().replace('dragon', 'Dragon');
   const curStep = () => C.q.mode === 'plain' ? C.q.plain : C.q.steps[C.si];
   const levelFor = st => Math.min(5, (C.st === 'mix' ? lvOf(st) : C.base) + C.up);
 
@@ -162,7 +183,8 @@
       l = levelFor(st);
       const key = st + (c.custom ? 'c' : l), old = S.miss[key];
       const opt = { cmp: S.opt.cmp, tables: c.custom ? S.opt.tables : null };
-      if (c.phase === 'gold') l = c.custom ? 0 : Math.min(5, l + 1);
+      // the secret ingredient and the special treat are one level spicier (or the next times table up)
+      if (c.phase === 'gold' || c.phase === 'secret') { l = c.custom ? 0 : Math.min(5, l + 1); if (c.custom) opt.tables = [Math.min(12, Math.max(...S.opt.tables) + 1)]; }
       else if (old && old.length && !c.usedOld && c.put > 0) { q = M.build(st, old.shift()); c.usedOld = true; if (!old.length) delete S.miss[key]; save(); if (c.custom && !S.opt.tables.includes(q.p.a) && !S.opt.tables.includes(q.p.b)) q = null; }
       for (let i = 0; !q || (c.used.has(q.key) && i < 40); i++) q = M.build(st, M.gen(st, l, opt));
     }
@@ -174,7 +196,7 @@
   const BULB = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 2A7 7 0 0 0 8 15V17H16V15A7 7 0 0 0 12 2Z" fill="#ffc928"/><path d="M9 19H15M10 21.5H14" stroke="#8e6bff" stroke-width="2" stroke-linecap="round"/></svg>';
   function panel() {
     const c = C;
-    if (c.phase === 'stir' || c.phase === 'treat') return `<div class="done"><h1>${c.phase === 'treat' ? 'The magic is in the bowl!' : 'Everything is in the bowl!'}</h1><p>Now stir it up, Chef!</p></div>`;
+    if (c.phase === 'stir' || c.phase === 'treat') return `<div class="done"><h1>${c.phase === 'treat' ? 'The magic is in the bowl!' : 'Everything is in the bowl!'}</h1><p>Now stir it up, Chef!</p><p class="keytip">You can press the <b>space bar</b> to stir.</p></div>`;
     if (c.phase === 'done') return donePanel();
     const s = curStep(), help = c.q.mode === 'steps', v = c.ok || c.wrong ? s.visHint : s.vis;
     const typing = S.opt.type && !s.fixed;
@@ -182,9 +204,9 @@
       : typing ? `<div class="pad"><div class="disp ${c.shake ? 'shake' : ''}" aria-live="polite">${c.typed || '&nbsp;'}</div>${[1, 2, 3, 4, 5, '⌫', 6, 7, 8, 9, 0, '✓'].map(k => `<button class="key ${k === '✓' ? 'ok' : ''}" data-act="key" data-v="${k}" aria-label="${k === '⌫' ? 'Erase' : k === '✓' ? 'Check' : k}">${k}</button>`).join('')}</div>`
       : `<div class="answers ${s.kind || ''}">${s.choices.map(x => `<button class="ans ${c.ok && x.v === s.ans ? 'yes' : c.tried.includes(x.v) ? 'no' : !c.ok && c.reveal && x.v === s.ans ? 'glow' : ''}" data-act="ans" data-v="${x.v}" ${c.tried.includes(x.v) ? 'disabled' : ''}>${x.html}</button>`).join('')}</div>`;
     const text = s.kind === 'jar' ? 'text' : /\d (ten|hundred|thousand)/.test(s.html) ? 'wordy' : '';
-    const lvl = c.phase === 'gold' ? 'Special treat question!' : c.phase === 'fix' ? `Let's fix ${c.missed.length === 1 ? 'this one' : `these ${c.missed.length}`}!` : c.custom ? 'My own tables' : `${A.heat(c.q.l)} ${HEAT[c.q.l]}`;
-    return `<div class="top"><button class="round" data-go="home" aria-label="Leave the kitchen">✕</button><div class="recipe sp">${A.DISHES[c.dish].parts.map((p, i) => `<div class="slot ${c.gold || i < c.put ? 'got' : i === c.put ? 'now' : ''}" title="${p[0]}">${crop(c.dish, i)}</div>`).join('')}</div><button class="round" data-act="say" aria-label="Read it to me">${A.sound(true)}</button></div>
-      <div class="status ${c.justUp ? 'up' : ''}">${lvl}${c.ok ? '' : ` <button class="how" data-act="teach">${BULB} Show me how</button>`}</div>
+    const lvl = c.phase === 'secret' ? `<b>Secret ingredient!</b> ${c.custom ? '' : A.heat(c.q.l)}` : c.phase === 'gold' ? 'Special treat question!' : c.phase === 'fix' ? `Let's fix ${c.missed.length === 1 ? 'this one' : `these ${c.missed.length}`}!` : c.custom ? 'My own tables' : `${A.heat(c.q.l)} ${HEAT[c.q.l]}`;
+    return `<div class="top"><button class="round" data-go="home" aria-label="Leave the kitchen">✕</button><div class="status sp ${c.justUp ? 'up' : ''}">${lvl}</div><button class="round" data-act="say" aria-label="Read it to me">${A.sound(true)}</button></div>
+      <div class="status">${c.ok ? '' : `<button class="how" data-act="teach">${BULB} Show me how</button>${c.phase === 'secret' ? '<button class="how skip" data-act="skip">Skip the secret</button>' : ''}`}</div>
       <div class="q">${c.hist ? `<div class="hist">${c.hist}</div>` : ''}${s.ask ? `<div>${s.ask}</div>` : ''}<div class="eq ${text}">${s.html}</div>${v && (help || c.wrong || c.ok) ? `<div class="vis">${A.vis(v)}</div>` : ''}</div>
       ${c.tip ? `<div class="tip ${c.ok ? 'good' : ''}" role="status">${c.tip}</div>` : ''}${ansUI}`;
   }
@@ -192,7 +214,7 @@
   // the step-by-step lesson for the question on screen
   const teachOpts = () => ({ speak, hush, auto: S.opt.snd, chef: A.chef(S.me, 'happy') });
   function teachNow() {
-    const c = C; if (!c || c.ok || c.busy || !['cook', 'fix', 'gold'].includes(c.phase)) return;
+    const c = C; if (!c || c.ok || c.busy || !ASK.includes(c.phase)) return;
     c.helped = true; hush();
     Lessons.teach(c.q, { ...teachOpts(), step: c.q.mode === 'plain' ? null : c.si, done: () => { c.tip = 'Your turn! You can do it.'; c.wrong = Math.max(c.wrong, 1); c.say = 'I know you can do it!'; draw(); } });
   }
@@ -202,9 +224,9 @@
     Lessons.teach(q, { ...teachOpts(), step: null, full: true, more: learn });
   }
 
-  const YAY = ['Yum!', 'Great job, Chef!', 'You got it!', 'In it goes!', 'Perfect!', 'Delicious!'];
+  const YAY = ['Yum!', 'Great job, Chef!', 'You got it!', 'Perfect!', 'Delicious!'];
   function answer(v) {
-    const c = C; if (!c || c.busy || c.ok || !['cook', 'fix', 'gold'].includes(c.phase)) return;
+    const c = C; if (!c || c.busy || c.ok || !ASK.includes(c.phase)) return;
     const s = curStep(); c.shake = false;
     if (String(v) !== String(s.ans)) {
       if (c.tried.includes(v)) return;
@@ -232,19 +254,25 @@
     if (c.phase === 'cook') {
       c.put++; c.drop = true; sfx.plop();
       if (good) { c.first++; if (!c.helped) c.streak++; if (q.l !== 'c') c.top = Math.max(c.top, q.l); } else { c.streak = 0; c.missed.push({ st: q.st, l: q.l, p: q.p }); }
-      if (c.put >= NEED) next = () => { c.phase = 'stir'; c.stirs = 0; c.say = 'Ooh, I can smell it!'; };
+      c.say = `${A.DISHES[c.dish].parts[c.put - 1][0]}! ${c.say}`;
+      if (c.put >= NEED) next = () => { c.phase = 'secret'; nextQ(); c.say = 'Psst! Want the secret ingredient?'; sfx.up(); };
       else if (S.opt.climb && !c.custom && c.streak >= 2) {
         const can = c.st === 'mix' ? c.on.some(k => levelFor(k) < 5) : levelFor(c.st) < 5;
         c.streak = 0; if (can) next = () => { c.up++; nextQ(); c.justUp = true; c.say = 'Wow! Let\'s make it spicier!'; sfx.up(); };
       }
+    } else if (c.phase === 'secret') {
+      if (c.reveal) c.say = 'So close! We can try for a secret next time.';
+      else { const all = Object.keys(A.SECRETS), left = all.filter(k => !S.secrets[k]); c.secret = pick(left.length ? left : all); S.secrets[c.secret] = (S.secrets[c.secret] || 0) + 1; c.say = `Wow! ${A.SECRETS[c.secret].name}!`; sfx.win(); wait = 2600; }
+      next = toStir;
     } else if (c.phase === 'fix') {
       const m = c.missed.shift(); if (good) dropMissed(m); else c.missed.push(m);
       if (!c.missed.length) next = () => startGold();
     } else { c.put = 1; c.drop = true; sfx.plop(); next = () => { c.phase = 'treat'; c.stirs = 0; c.say = 'It is glowing!'; }; }
     save(); draw();
-    later(() => { c.mood = 'wait'; c.drop = c.busy = false; next(); draw(); if (S.opt.read && ['cook', 'fix', 'gold'].includes(c.phase)) speak(curStep().say); }, wait);
+    later(() => { c.mood = 'wait'; c.drop = c.busy = false; next(); draw(); if (S.opt.read && ASK.includes(c.phase)) speak(curStep().say); }, wait);
   }
 
+  const toStir = () => { const c = C; c.phase = 'stir'; c.stirs = 0; c.say = 'Ooh, I can smell it!'; };
   function startGold() { const c = C; c.phase = 'gold'; c.gold = true; c.put = 0; c.stirs = 0; c.treat = null; c.drop = false; nextQ(); c.say = 'One more for a special treat!'; sfx.up(); }
 
   function stir() {
@@ -255,11 +283,9 @@
 
   function serve() {
     const c = C;
-    const before = DISHES.filter((_, i) => unlocked(i)).length;
-    c.stars = c.first >= 5 ? 3 : c.first >= 3 ? 2 : 1; c.coins = 4 + c.first + c.top;
+    c.stars = c.first >= 5 ? 3 : c.first >= 3 ? 2 : 1; c.coins = 4 + c.first + c.top + (c.secret ? 5 : 0);
     S.coins += c.coins; S.served++; S.made[c.dish] = (S.made[c.dish] || 0) + 1;
     if (c.st !== 'mix' && !c.custom) { const k = c.st + c.base; S.stars[k] = Math.max(S.stars[k] || 0, c.stars); }
-    const after = DISHES.filter((_, i) => unlocked(i)).length; c.newDish = after > before ? A.DISHES[DISHES[after - 1]].name : '';
     c.phase = 'done'; c.mood = 'happy'; c.say = `Mmm! Best ${A.DISHES[c.dish].name} ever!`; keepMissed(); save(); sfx.win(); draw();
   }
   // anything not fixed yet comes back in a later dish
@@ -276,7 +302,7 @@
     const c = C, n = c.missed.length, can = c.st !== 'mix' && !c.custom;
     if (c.treat != null) return `<div class="done"><h1>${TREATS[c.treat][0]}!</h1><p>You got every one right, so you made a special treat. ${c.newTreat ? 'It is on your shelf now!' : 'You made another one!'}</p><p class="bonus">${A.coin} +10 coins</p><div class="btns">${again()}</div></div>`;
     return `<div class="done"><div class="stars">${[1, 2, 3].map(i => A.starIcon(i <= c.stars)).join('')}</div><h1>${A.DISHES[c.dish].name} is served!</h1>
-      <p>${c.first} of ${NEED} right on the first try. ${A.coin} +${c.coins}</p>${c.newDish ? `<p class="bonus">New recipe: ${c.newDish}!</p>` : ''}
+      <p>${c.first} of ${NEED} right on the first try. ${A.coin} +${c.coins}</p>${c.secret ? `<p class="bonus">Secret ingredient: ${A.SECRETS[c.secret].name}!</p>` : ''}
       <div class="btns">${n ? `<p>Fix ${n === 1 ? '1 tricky one' : `${n} tricky ones`} and we can make a special treat!</p><button class="big" data-act="fix">Fix ${n === 1 ? 'it' : 'them'}!</button>` : `<p>You got them ALL right! Time for a special treat.</p><button class="big" data-act="gold">Make a special treat!</button>`}
       ${can && n >= 4 && !S.opt.help ? `<button class="soft" data-act="helpon">Try with the helper on</button>` : can && n >= 4 && c.base > 0 ? `<button class="soft" data-act="relv" data-v="${c.base - 1}">Try ${HEAT[c.base - 1]}</button>` : ''}<button class="soft" data-go="home">Back to the kitchen</button></div></div>`;
   }
@@ -294,7 +320,7 @@
     mixoff: v => { if (S.off[v]) delete S.off[v]; else if (Object.keys(S.off).length < 5) S.off[v] = 1; save(); draw(); },
     climb: setOpt('climb'), help: setOpt('help'), type: setOpt('type'), cmp: setOpt('cmp'), read: setOpt('read'),
     dish: v => { S.dish = v; save(); draw(); }, start, stir,
-    ans: v => answer(isNaN(v) ? v : +v), key: press, say: () => speak(curStep().say), teach: teachNow, learn,
+    ans: v => answer(isNaN(v) ? v : +v), key: press, say: () => speak(curStep().say), teach: teachNow, learn, skip: () => { if (C.phase === 'secret' && !C.busy) { hush(); toStir(); draw(); } },
     fix: () => { const c = C; c.phase = 'fix'; nextQ(); c.say = 'Let\'s fix it together!'; draw(); if (S.opt.read) speak(curStep().say); },
     gold: () => { startGold(); draw(); if (S.opt.read) speak(curStep().say); },
     more: () => go('setup'), relv: v => { S.lv[sel] = +v; save(); go('setup'); }, helpon: () => { S.opt.help = true; save(); go('setup'); },
@@ -315,7 +341,8 @@
     const y = window.scrollY; ACT[b.dataset.act](b.dataset.v, b); if (screen !== 'cook' && b.dataset.act !== 'station' && !['more', 'relv', 'helpon', 'reset'].includes(b.dataset.act)) window.scrollTo(0, y);
   });
   document.addEventListener('keydown', e => {
-    if (Lessons.open || screen !== 'cook' || !C || !C.q || !S.opt.type || curStep().fixed || !['cook', 'fix', 'gold'].includes(C.phase)) return;
+    if (e.code === 'Space' && screen === 'cook' && C && ['stir', 'treat'].includes(C.phase) && !Lessons.open) { e.preventDefault(); if (!e.repeat) stir(); return; }
+    if (Lessons.open || screen !== 'cook' || !C || !C.q || !S.opt.type || curStep().fixed || !ASK.includes(C.phase)) return;
     const k = e.key; if (/^\d$/.test(k)) press(k); else if (k === 'Backspace') press('⌫'); else if (k === 'Enter') press('✓'); else return; e.preventDefault();
   });
   const K = { A, M, SCREENS, ACT, sfx, speak, go, draw, later, bar, chips, lvOf, save, teachOpts, BULB, get S() { return S; }, get screen() { return screen; } };
