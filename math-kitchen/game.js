@@ -30,6 +30,7 @@
   let S = fresh();
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) S = { ...S, ...o, opt: { ...S.opt, ...o.opt }, me: { ...S.me, ...o.me } }; } catch (e) { /* start fresh */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private window */ } };
+  const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const unlocked = i => i < 4 + Math.floor(S.served / 2);
 
   // ---------- sound ----------
@@ -61,7 +62,7 @@
   // ---------- screens ----------
   let screen = 'home', C = null, sel = null, token = 0;
   const later = (fn, ms) => { const t = token; setTimeout(() => { if (t === token) fn(); }, ms); };
-  function go(name) { screen = name; token++; hush(); draw(); window.scrollTo(0, 0); }
+  function go(name) { screen = name; token++; hush(); Lessons.close(); draw(); window.scrollTo(0, 0); }
   const draw = () => { app.innerHTML = SCREENS[screen](); };
   const bar = (title, sub, back = 'home') => `<div class="top"><button class="round" data-go="${back}" aria-label="Back">◀</button><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div><span class="sp"></span><span class="coins">${A.coin} ${S.coins}</span></div>`;
   const chips = (act, list, cur) => `<div class="chips">${list.map(([v, t, s]) => `<button class="chip ${String(v) === String(cur) ? 'on' : ''}" aria-pressed="${String(v) === String(cur)}" data-act="${act}" data-v="${v}">${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
@@ -88,6 +89,7 @@
           (sel === 'times' ? `<h3>Or pick your own times tables</h3><div class="chips">${Array.from({ length: 12 }, (_, i) => `<button class="chip ${o.tables.includes(i + 1) ? 'on' : ''}" data-act="table" data-v="${i + 1}">${i + 1}s</button>`).join('')}</div>` : '');
       const hasCmp = sel === 'cmp' || (mix && !S.off.cmp);
       return `<div class="page">${bar(mix ? "Chef's Special" : st.name, mix ? 'A mix of everything' : st.skill)}${lev}
+        ${mix ? '' : `<div class="learn"><button class="soft" data-act="learn">${BULB} Teach me how first</button></div>`}
         <div class="opts"><div><h3>Get spicier while I cook?</h3>${chips('climb', [['true', 'Yes!', 'Harder as I get them right'], ['false', 'No thanks', 'Stay the same']], custom ? 'false' : o.climb)}</div>
         <div><h3>Helper</h3>${chips('help', [['true', 'Show me how', 'Pictures and small steps'], ['false', 'On my own', 'Help only if I miss']], o.help)}</div>
         ${sel === 'cmp' ? '' : `<div><h3>How to answer</h3>${chips('type', [['false', 'Tap it', 'Pick from 4 answers'], ['true', 'Type it', 'Number buttons']], o.type)}</div>`}
@@ -110,13 +112,13 @@
     },
 
     grown() {
-      const cell = k => { const s = S.stats[k]; return s ? `<td><b>${Math.round(s.f / s.t * 100)}%</b><br>${s.t} tried</td>` : '<td>–</td>'; };
+      const cell = k => { const s = S.stats[k]; return s ? `<td><b>${Math.round(s.f / s.t * 100)}%</b><br>${s.t} tried${s.h ? `<br>${pl(s.h, 'lesson')}` : ''}</td>` : '<td>–</td>'; };
       return `<div class="page">${bar('For grown-ups', 'How practice is going')}
         <h3>Right on the first try</h3><div class="scroll"><table class="rep"><tr><th>Skill</th>${HEAT.map(h => `<th>${h}</th>`).join('')}</tr>${SKEYS.map(k => `<tr><th>${STATIONS[k].skill}</th>${HEAT.map((_, i) => cell(k + i)).join('')}</tr>`).join('')}</table></div>
         ${S.stats.timesc ? `<p style="margin-top:8px">Hand-picked times tables: ${Math.round(S.stats.timesc.f / S.stats.timesc.t * 100)}% of ${S.stats.timesc.t}</p>` : ''}
         <h3>What each level covers</h3><div class="scroll"><table class="rep"><tr><th>Skill</th>${HEAT.map(h => `<th>${h}</th>`).join('')}</tr>${SKEYS.map(k => `<tr><th>${STATIONS[k].skill}</th>${STATIONS[k].levels.map(l => `<td>${l[0]}<br>${l[1]}</td>`).join('')}</tr>`).join('')}</table></div>
         <h3>Read every question out loud</h3>${chips('read', [['true', 'On'], ['false', 'Off']], S.opt.read)}
-        <h3>How it works</h3><p>A dish has 6 questions. With "Get spicier while I cook" on, two right in a row moves up one level. A miss never takes anything away: it shows how to solve the problem and lets her try again. Missed problems can be fixed at the end to earn the special treat, and any left over come back in a later dish. Progress is saved in this browser only.</p>
+        <h3>How it works</h3><p>A dish has 6 questions. With "Get spicier while I cook" on, two right in a row moves up one level. A miss never takes anything away. The first miss explains what likely went wrong. The second opens a picture lesson that teaches the steps and stops just before the answer, so she finishes it herself. She can also tap "Show me how" any time. At the end she fixes missed problems with new numbers, to check she understands and did not just remember the answer (times tables repeat the same fact). Any left over come back in a later dish. Questions where she used a lesson do not count as first-try in this table. Progress is saved in this browser only.</p>
         <h3>Start over</h3><button class="soft" data-act="reset">Erase all progress</button></div>`;
     },
 
@@ -152,7 +154,9 @@
 
   function nextQ() {
     const c = C; let q, st, l;
-    if (c.phase === 'fix') { const m = c.missed[0]; st = m.st; l = m.l; q = M.build(st, m.p); }
+    if (c.phase === 'fix') { const m = c.missed[0]; st = m.st; l = m.l;
+      // new numbers show she understands it. Times tables repeat the same fact, because those are for remembering.
+      for (let i = 0; !q || (st !== 'times' && c.used.has(q.key) && i < 40); i++) q = M.build(st, st === 'times' ? m.p : M.gen(st, l, { cmp: m.p.m === 'sym' ? 'sym' : 'tap' })); }
     else {
       st = c.st === 'mix' ? pick(c.on.length > 1 ? c.on.filter(k => k !== c.lastSt) : c.on) : c.st;
       l = levelFor(st);
@@ -164,9 +168,10 @@
     }
     c.used.add(q.key); c.lastSt = st;
     q.mode = S.opt.help ? 'steps' : 'plain'; q.l = c.custom ? 'c' : l;
-    Object.assign(c, { q, si: 0, wrong: 0, bad: false, tried: [], typed: '', hist: '', tip: '', ok: false, busy: false });
+    Object.assign(c, { q, si: 0, wrong: 0, bad: false, helped: false, reveal: false, tried: [], typed: '', hist: '', tip: '', ok: false, busy: false });
   }
 
+  const BULB = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 2A7 7 0 0 0 8 15V17H16V15A7 7 0 0 0 12 2Z" fill="#ffc928"/><path d="M9 19H15M10 21.5H14" stroke="#8e6bff" stroke-width="2" stroke-linecap="round"/></svg>';
   function panel() {
     const c = C;
     if (c.phase === 'stir' || c.phase === 'treat') return `<div class="done"><h1>${c.phase === 'treat' ? 'The magic is in the bowl!' : 'Everything is in the bowl!'}</h1><p>Now stir it up, Chef!</p></div>`;
@@ -175,13 +180,26 @@
     const typing = S.opt.type && !s.fixed;
     const ansUI = c.ok && typing ? `<div class="pad"><div class="disp" style="border-color:#46b871;background:#c9f2d5">${M.F(s.ans)}</div></div>`
       : typing ? `<div class="pad"><div class="disp ${c.shake ? 'shake' : ''}" aria-live="polite">${c.typed || '&nbsp;'}</div>${[1, 2, 3, 4, 5, '⌫', 6, 7, 8, 9, 0, '✓'].map(k => `<button class="key ${k === '✓' ? 'ok' : ''}" data-act="key" data-v="${k}" aria-label="${k === '⌫' ? 'Erase' : k === '✓' ? 'Check' : k}">${k}</button>`).join('')}</div>`
-      : `<div class="answers ${s.kind || ''}">${s.choices.map(x => `<button class="ans ${c.ok && x.v === s.ans ? 'yes' : c.tried.includes(x.v) ? 'no' : !c.ok && c.wrong > 1 && x.v === s.ans ? 'glow' : ''}" data-act="ans" data-v="${x.v}" ${c.tried.includes(x.v) ? 'disabled' : ''}>${x.html}</button>`).join('')}</div>`;
+      : `<div class="answers ${s.kind || ''}">${s.choices.map(x => `<button class="ans ${c.ok && x.v === s.ans ? 'yes' : c.tried.includes(x.v) ? 'no' : !c.ok && c.reveal && x.v === s.ans ? 'glow' : ''}" data-act="ans" data-v="${x.v}" ${c.tried.includes(x.v) ? 'disabled' : ''}>${x.html}</button>`).join('')}</div>`;
     const text = s.kind === 'jar' ? 'text' : /\d (ten|hundred|thousand)/.test(s.html) ? 'wordy' : '';
     const lvl = c.phase === 'gold' ? 'Special treat question!' : c.phase === 'fix' ? `Let's fix ${c.missed.length === 1 ? 'this one' : `these ${c.missed.length}`}!` : c.custom ? 'My own tables' : `${A.heat(c.q.l)} ${HEAT[c.q.l]}`;
     return `<div class="top"><button class="round" data-go="home" aria-label="Leave the kitchen">✕</button><div class="recipe sp">${A.DISHES[c.dish].parts.map((p, i) => `<div class="slot ${c.gold || i < c.put ? 'got' : i === c.put ? 'now' : ''}" title="${p[0]}">${crop(c.dish, i)}</div>`).join('')}</div><button class="round" data-act="say" aria-label="Read it to me">${A.sound(true)}</button></div>
-      <div class="status ${c.justUp ? 'up' : ''}">${lvl}</div>
+      <div class="status ${c.justUp ? 'up' : ''}">${lvl}${c.ok ? '' : ` <button class="how" data-act="teach">${BULB} Show me how</button>`}</div>
       <div class="q">${c.hist ? `<div class="hist">${c.hist}</div>` : ''}${s.ask ? `<div>${s.ask}</div>` : ''}<div class="eq ${text}">${s.html}</div>${v && (help || c.wrong || c.ok) ? `<div class="vis">${A.vis(v)}</div>` : ''}</div>
       ${c.tip ? `<div class="tip ${c.ok ? 'good' : ''}" role="status">${c.tip}</div>` : ''}${ansUI}`;
+  }
+
+  // the step-by-step lesson for the question on screen
+  const teachOpts = () => ({ speak, hush, auto: S.opt.snd, chef: A.chef(S.me, 'happy') });
+  function teachNow() {
+    const c = C; if (!c || c.ok || c.busy || !['cook', 'fix', 'gold'].includes(c.phase)) return;
+    c.helped = true; hush();
+    Lessons.teach(c.q, { ...teachOpts(), step: c.q.mode === 'plain' ? null : c.si, done: () => { c.tip = 'Your turn! You can do it.'; c.wrong = Math.max(c.wrong, 1); c.say = 'I know you can do it!'; draw(); } });
+  }
+  // a lesson from the setup page, before she starts
+  function learn() {
+    const l = lvOf(sel), q = M.build(sel, M.gen(sel, l, { cmp: S.opt.cmp, tables: sel === 'times' ? S.opt.tables : null }));
+    Lessons.teach(q, { ...teachOpts(), step: null, full: true, more: learn });
   }
 
   const YAY = ['Yum!', 'Great job, Chef!', 'You got it!', 'In it goes!', 'Perfect!', 'Delicious!'];
@@ -191,14 +209,16 @@
     if (String(v) !== String(s.ans)) {
       if (c.tried.includes(v)) return;
       c.wrong++; c.bad = true; c.tried.push(v); c.typed = ''; c.shake = true; sfx.oops();
-      c.tip = c.wrong > 1 ? `Here it is: ${s.reveal}` : `Almost! ${s.tip}`;
+      const lesson = c.wrong === (s.kind === 'jar' && s.choices.length === 2 ? 1 : 2);
+      c.reveal = c.wrong > 2;
+      c.tip = c.reveal ? `Here it is: ${s.reveal}` : Lessons.why(c.q, s, v) || `Almost! ${s.tip}`;
       c.say = c.wrong > 1 ? 'We can do it together.' : 'Good try! Look at the picture.';
-      draw(); if (S.opt.read) speak(c.tip); return;
+      draw(); if (lesson) return teachNow(); if (S.opt.read) speak(c.tip); return;
     }
     sfx.good(); c.ok = true; c.busy = true;
     if (c.q.mode === 'steps' && c.si < c.q.steps.length - 1) {
       c.tip = s.reveal; draw();
-      later(() => { c.hist = s.reveal; c.si++; Object.assign(c, { wrong: 0, tried: [], typed: '', tip: '', ok: false, busy: false }); draw(); if (S.opt.read) speak(curStep().say); }, 1300);
+      later(() => { c.hist = s.reveal; c.si++; Object.assign(c, { wrong: 0, reveal: false, tried: [], typed: '', tip: '', ok: false, busy: false }); draw(); if (S.opt.read) speak(curStep().say); }, 1300);
       return;
     }
     finishQ();
@@ -207,11 +227,11 @@
   function finishQ() {
     const c = C, q = c.q, good = !c.bad;
     c.tip = q.show + (q.st === 'cmp' ? '' : ' ✓'); c.say = good ? pick(YAY) : 'You figured it out!'; c.mood = 'happy'; c.justUp = false;
-    if (c.phase !== 'fix') { const k = q.st + q.l, s = S.stats[k] = S.stats[k] || { t: 0, f: 0 }; s.t++; if (good) s.f++; }
+    if (c.phase !== 'fix') { const k = q.st + q.l, s = S.stats[k] = S.stats[k] || { t: 0, f: 0 }; s.t++; if (good && !c.helped) s.f++; if (c.helped) s.h = (s.h || 0) + 1; }
     let next = nextQ, wait = 1900;
     if (c.phase === 'cook') {
       c.put++; c.drop = true; sfx.plop();
-      if (good) { c.first++; c.streak++; if (q.l !== 'c') c.top = Math.max(c.top, q.l); } else { c.streak = 0; c.missed.push({ st: q.st, l: q.l, p: q.p }); }
+      if (good) { c.first++; if (!c.helped) c.streak++; if (q.l !== 'c') c.top = Math.max(c.top, q.l); } else { c.streak = 0; c.missed.push({ st: q.st, l: q.l, p: q.p }); }
       if (c.put >= NEED) next = () => { c.phase = 'stir'; c.stirs = 0; c.say = 'Ooh, I can smell it!'; };
       else if (S.opt.climb && !c.custom && c.streak >= 2) {
         const can = c.st === 'mix' ? c.on.some(k => levelFor(k) < 5) : levelFor(c.st) < 5;
@@ -274,7 +294,7 @@
     mixoff: v => { if (S.off[v]) delete S.off[v]; else if (Object.keys(S.off).length < 5) S.off[v] = 1; save(); draw(); },
     climb: setOpt('climb'), help: setOpt('help'), type: setOpt('type'), cmp: setOpt('cmp'), read: setOpt('read'),
     dish: v => { S.dish = v; save(); draw(); }, start, stir,
-    ans: v => answer(isNaN(v) ? v : +v), key: press, say: () => speak(curStep().say),
+    ans: v => answer(isNaN(v) ? v : +v), key: press, say: () => speak(curStep().say), teach: teachNow, learn,
     fix: () => { const c = C; c.phase = 'fix'; nextQ(); c.say = 'Let\'s fix it together!'; draw(); if (S.opt.read) speak(curStep().say); },
     gold: () => { startGold(); draw(); if (S.opt.read) speak(curStep().say); },
     more: () => go('setup'), relv: v => { S.lv[sel] = +v; save(); go('setup'); }, helpon: () => { S.opt.help = true; save(); go('setup'); },
@@ -295,10 +315,10 @@
     const y = window.scrollY; ACT[b.dataset.act](b.dataset.v, b); if (screen !== 'cook' && b.dataset.act !== 'station' && !['more', 'relv', 'helpon', 'reset'].includes(b.dataset.act)) window.scrollTo(0, y);
   });
   document.addEventListener('keydown', e => {
-    if (screen !== 'cook' || !C || !C.q || !S.opt.type || curStep().fixed || !['cook', 'fix', 'gold'].includes(C.phase)) return;
+    if (Lessons.open || screen !== 'cook' || !C || !C.q || !S.opt.type || curStep().fixed || !['cook', 'fix', 'gold'].includes(C.phase)) return;
     const k = e.key; if (/^\d$/.test(k)) press(k); else if (k === 'Backspace') press('⌫'); else if (k === 'Enter') press('✓'); else return; e.preventDefault();
   });
-  const K = { A, M, SCREENS, ACT, sfx, speak, go, draw, later, bar, chips, lvOf, save, get S() { return S; }, get screen() { return screen; } };
+  const K = { A, M, SCREENS, ACT, sfx, speak, go, draw, later, bar, chips, lvOf, save, teachOpts, BULB, get S() { return S; }, get screen() { return screen; } };
   addKitchenGames(K);
   window.__tg = { K, get C() { return C; }, get S() { return S; }, curStep, go, draw, answer, ACT, TREATS };
   draw();

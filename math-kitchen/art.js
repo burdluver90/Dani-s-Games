@@ -186,13 +186,13 @@ const Art = (() => {
       const heads = ['10,000s', '1,000s', '100s', '10s', '1s'].slice(5 - w);
       return `<table class="place"><tr>${heads.map((h, i) => `<th class="${i === hi ? 'hi' : ''}">${h}</th>`).join('')}</tr>${n.map(x => `<tr>${String(x).padStart(w, ' ').split('').map((c, i) => `<td class="${i === hi ? 'hi' : ''}">${c === ' ' ? '·' : c}</td>`).join('')}</tr>`).join('')}</table>`;
     },
-    eggs({ a, b, need, moved }) {
+    eggs({ a, b, need, moved, hide }) {
       const h = Math.floor(a / 100), t = Math.floor(a % 100 / 10), u = a % 10, bt = Math.floor(b / 10), bu = b % 10;
       const last = moved ? [...fill(u), ...fill(need, 2)] : [...fill(u), ...fill(need, 3)];
       const A = (h ? crate(h * 100) : '') + boxes('egg', t) + ten('egg', last, 'pop');
       const left = moved ? bu - need : bu;
       const B = boxes('egg', bt) + Array.from({ length: left }, (_, i) => one('egg', !moved && i < need ? 2 : 1)).join('');
-      return `<div class="groups"><div class="grp"><div class="stuff">${A}</div><b>${moved ? a + need : a}</b></div><span class="op">+</span><div class="grp"><div class="stuff">${B}</div><b>${moved ? b - need : b}</b></div></div>`;
+      return `<div class="groups"><div class="grp"><div class="stuff">${A}</div><b>${moved ? a + need : a}</b></div><span class="op">+</span><div class="grp"><div class="stuff">${B}</div><b>${hide ? '?' : moved ? b - need : b}</b></div></div>`;
     },
     cookies({ small, gone, a, trays, ones, from, b }) {
       if (small != null) return `<div class="groups"><div class="grp"><div class="stuff">${ten('cookie', [...fill(small - gone), ...fill(gone, 4)], 'pop')}</div></div></div>`;
@@ -213,11 +213,11 @@ const Art = (() => {
     bowls({ n, o, i, j }) {
       return `<div class="bowls">${n.map((x, k) => (k ? `<span class="op">${o[k - 1]}</span>` : '') + `<span class="bowl ${n.length > 2 && k !== i && k !== j ? 'dim' : ''}">${svg(80, 64, (x <= 10 ? Array.from({ length: x }, (_, q) => { const r = q < 4 ? 0 : q < 7 ? 1 : q < 9 ? 2 : 3, c = q - [0, 4, 7, 9][r]; return ci(40 + (c - [1.5, 1, .5, 0][r]) * 13, 30 - r * 9, 5.6, ['#ff8a3c', '#5ed37a', '#ff5f7a', '#ffd23f'][k % 4], 'stroke="#fff" stroke-width="1.5"'); }).join('') : el(40, 30, 30, 10, ['#ff8a3c', '#5ed37a', '#ff5f7a', '#ffd23f'][k % 4])) + pa('M4 32H76Q72 62 40 62T4 32Z', '#7a64bd') + `<text x="40" y="53" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">${x}</text>`)}</span>`).join('')}</div>`;
     },
-    tin({ a, b }) {
-      const c = 22, w = b * c + 10, h = a * c + 10;
-      let s = rc(1, 1, w - 2, h - 2, 8, '#b7c0da');
-      for (let r = 0; r < a; r++) { for (let k = 0; k < b; k++) { const x = 5 + c / 2 + k * c, y = 5 + c / 2 + r * c; s += ci(x, y, 9.4, '#8d97b8') + ci(x, y, 8, r % 2 ? '#ffb3d7' : '#c9a6ff') + ci(x, y - 2, 2.4, '#e8274b'); }
-        s += `<text x="${w + 6}" y="${5 + c * r + 16}" font-size="14" font-weight="700" fill="#4a2391">${r === a - 1 ? '?' : (r + 1) * b}</text>`; }
+    tin({ a, b, split }) {
+      const c = 22, w = b * c + 10, gap = split ? 10 : 0, h = a * c + 10 + gap;
+      let s = split ? rc(1, 1, w - 2, split * c + 8, 8, '#b7c0da') + rc(1, split * c + 11, w - 2, (a - split) * c + 8, 8, '#f0c64a') : rc(1, 1, w - 2, h - 2, 8, '#b7c0da');
+      for (let r = 0; r < a; r++) { const dy = split && r >= split ? gap : 0; for (let k = 0; k < b; k++) { const x = 5 + c / 2 + k * c, y = 5 + c / 2 + r * c + dy; s += ci(x, y, 9.4, '#8d97b8') + ci(x, y, 8, r % 2 ? '#ffb3d7' : '#c9a6ff') + ci(x, y - 2, 2.4, '#e8274b'); }
+        s += `<text x="${w + 6}" y="${5 + c * r + 16 + dy}" font-size="14" font-weight="700" fill="#4a2391">${r === a - 1 ? '?' : (r + 1) * b}</text>`; }
       return `<div class="tinwrap"><div class="tinlab">${a} row${a > 1 ? 's' : ''} of ${b}</div>${svg(w + 34, h, s, 'tin', `style="aspect-ratio:${w + 34}/${h};max-width:${(w + 34) * 1.5}px"`)}</div>`;
     }
   };

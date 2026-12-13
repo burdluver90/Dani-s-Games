@@ -161,3 +161,12 @@ table.rep { border-collapse:collapse; width:100%; background:#fff; border-radius
 @media (max-height:640px) and (min-aspect-ratio:1/1) { .eq { font-size:32px; } .jar .ans { padding:14px 4px; } .panel { gap:5px; padding:6px 12px; } .tin { max-height:26vh; } .slot { height:34px; } .slot svg { height:24px; } .disp { height:44px; line-height:36px; font-size:26px; } .key { min-height:40px; } }
 .place td { text-align:center; } .play .tip { text-align:center; } .play .top div { flex:1; } .play .top .sp { display:none; }
 @media (max-width:480px) { .recipe { gap:3px; flex:1; min-width:0; } .recipe .slot { width:auto; flex:1 1 0; min-width:0; padding:0 2px; } .recipe .slot svg { width:100%; } .panel .top { gap:6px; } .panel .round { width:44px; height:44px; } .eq.wordy { font-size:18px; } }
+
+/* lessons */
+.how { background:#fff3c4; border-radius:14px; padding:8px 14px; font-weight:700; font-size:17px; box-shadow:0 3px 0 #f0c64a; white-space:nowrap; min-height:44px; } .learn { text-align:center; margin:14px 0 0; } .panel .learn { margin:0; }
+.teach > div { width:100%; max-width:720px; max-height:calc(100dvh - 24px); overflow-y:auto; padding:14px 20px 18px; display:flex; flex-direction:column; gap:10px; }
+.teach.in > div { animation:pop .25s; }
+.thead { display:flex; align-items:center; gap:10px; } .tchef { width:58px; height:70px; overflow:hidden; } .tchef svg { width:100%; } .dots { flex:1; display:flex; gap:6px; justify-content:center; flex-wrap:wrap; } .dots i { width:14px; height:14px; border-radius:50%; background:#e6d9fb; } .dots i.lit { background:var(--pink); }
+.tmath { font-size:clamp(28px,5vw,44px); font-weight:700; line-height:1.25; } .tmath.sm { font-size:clamp(19px,3.4vw,30px); } .tmath i { font-style:normal; color:var(--deep); } .tvis { min-height:120px; display:grid; place-items:center; } .tvis .tin { max-height:34vh; }
+.ttext { font-size:clamp(19px,2.6vw,23px); line-height:1.35; background:#f6f0ff; border-radius:18px; padding:12px 16px; min-height:5.9em; display:grid; place-items:center; } .tnav { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+@media (max-width:480px) { .teach > div { padding:10px 12px 14px; } .tnav .big { font-size:20px; padding:12px 18px; } .tnav .soft { padding:10px 12px; font-size:16px; } .how { padding:6px 10px; font-size:16px; } .teach .tvis .tin { max-height:28vh; } }
