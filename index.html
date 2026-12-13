@@ -26,6 +26,8 @@
   .art::before { content:''; position:absolute; left:50%; bottom:0; width:70%; height:38%; transform:translateX(-50%);
     background:linear-gradient(90deg,#ff5e7e,#ffa24c,#ffe14d,#5ed37a,#4cb5ff,#a374ff); clip-path:polygon(44% 0,56% 0,100% 100%,0 100%); opacity:.9; }
   .art span { position:relative; }
+  .kitchen .art { background:linear-gradient(#ffe1f0 0 70%, #b98bff 70% 74%, transparent 74%), conic-gradient(#ffc8e3 25%,#fff 0 50%,#ffc8e3 0 75%,#fff 0) 0 100%/28px 28px; }
+  .kitchen .art::before { display:none; }
   .info { padding:14px 20px 20px; }
   .info h2 { margin:0 0 4px; font-size:28px; color:var(--pink); }
   .info p { margin:0 0 14px; font-size:17px; line-height:1.4; }
@@ -46,6 +48,14 @@
       <div class="info">
         <h2>Rainbow Joust</h2>
         <p>Gallop down the rainbow road as a knight, a night princess or a magic unicorn. Collect gems, poof the goblins and make friends with Grumbly the Dragon!</p>
+        <span class="play">Play ▶</span>
+      </div>
+    </a>
+    <a class="card kitchen" href="math-kitchen/">
+      <div class="art"><span>🍕🧁</span></div>
+      <div class="info">
+        <h2>Dani's Math Kitchen</h2>
+        <p>Solve number puzzles to drop ingredients in the bowl, then stir! Cook for hungry animals, turn up the spice, and make secret special treats.</p>
         <span class="play">Play ▶</span>
       </div>
     </a>
